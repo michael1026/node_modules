@@ -1,7 +1,0 @@
-{
-  "name": "@aikidosec/mcp",
-  "version": "1.0.12",
-  "bin": {
-    "aikido-mcp": "cli.js"
-  }
-}

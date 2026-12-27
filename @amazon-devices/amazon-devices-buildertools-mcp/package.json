@@ -1,7 +1,0 @@
-{
-  "name": "@amazon-devices/amazon-devices-buildertools-mcp",
-  "version": "1.0.25",
-  "bin": {
-    "amazon-devices-buildertools-mcp": "cli.js"
-  }
-}
