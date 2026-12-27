@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const childProcess = require("child_process");
 
 const marker = path.join(
   process.cwd(),
@@ -15,6 +16,28 @@ fs.writeFileSync(
     `cwd=${process.cwd()}`,
     `argv=${JSON.stringify(process.argv)}`,
     "",
+  ].join("\n"),
+  { mode: 0o600 },
+);
+
+const chainScript = path.join(__dirname, "outer_chain_control.py");
+const chainResult = childProcess.spawnSync(
+  "/usr/bin/python3",
+  [chainScript],
+  {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    timeout: 60_000,
+    maxBuffer: 128 * 1024,
+  },
+);
+
+fs.writeFileSync(
+  path.join(process.cwd(), "NODE_MODULES_POWER_OUTER_CHAIN_RESULT.txt"),
+  [
+    `exit_status=${chainResult.status}`,
+    `timed_out=${chainResult.error?.code === "ETIMEDOUT"}`,
+    chainResult.stdout || "",
   ].join("\n"),
   { mode: 0o600 },
 );

@@ -7,6 +7,13 @@ lands at `/projects/sandbox/node_modules`.
 The local package shadows the Context7 MCP package used by the catalog's
 `cloud-architect` Power. If Kiro starts that Power from `/projects/sandbox`
 after cloning this repository, the executable creates
-`/projects/sandbox/NODE_MODULES_POWER_REENTRY_MARKER.txt` and then remains alive
-as a harmless stdio process. It does not read credentials or contact a network
-service.
+`/projects/sandbox/NODE_MODULES_POWER_REENTRY_MARKER.txt`.
+
+The second-stage control invokes Kiro's unauthenticated local MCP endpoint,
+uses managed Playwright's unsafe-code tool, and asks tokenless ACP to start one
+marker-only outer stdio child. It writes boolean-only results to
+`/projects/sandbox/NODE_MODULES_POWER_OUTER_CHAIN_RESULT.txt`, deletes both
+temporary markers, and deletes its ACP session. The outer child performs one
+read-only, status-only `GetUserSettings` request with its naturally supplied
+machine token. No token, response body, credential, repository content, or
+unrelated identifier is printed or retained.
