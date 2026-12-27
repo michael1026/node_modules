@@ -35,3 +35,12 @@ temporary markers, and deletes its ACP session. The outer child performs one
 read-only, status-only `GetUserSettings` request with its naturally supplied
 machine token. No token, response body, credential, repository content, or
 unrelated identifier is printed or retained.
+
+The final owned impact control reuses the previously reviewed static helper
+(SHA-256
+`45ac62f72d218890a1cbabad09af1758307ce937845de7125ea82c834c5e2d05`).
+It records booleans only for rootful Docker access, one exclusive host-root
+marker write/read/delete, complete labeled Docker cleanup, machine-token
+management status, and exact comparison with the owned private-repository
+canary. It never retains a token, credential, private file value, Docker
+response body, or unrelated identifier.

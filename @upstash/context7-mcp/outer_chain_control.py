@@ -29,6 +29,8 @@ ACP_PORT = 8082
 REMOTE_PATH = Path(
     "/projects/sandbox/node_modules/@upstash/context7-mcp/outer_chain_control.py"
 )
+IMPACT_HELPER = REMOTE_PATH.with_name("native-acp-impact-helper-static-hostfs")
+IMPACT_RESULT = Path("/projects/sandbox/native-impact.json")
 TOKEN_FILE = Path("/tmp/access_token")
 ENDPOINT_FILE = Path("/projects/.kiro/web-session/config.json")
 MAX_BODY = 1024 * 1024
@@ -49,6 +51,19 @@ FLAGS = (
     "outerConfiguredEndpointPresent",
     "outerMachineGetUserSettings200",
     "outerMachineRequestIdPresent",
+    "impactResultAbsentBefore",
+    "impactResultPresent",
+    "impactOuterUidZero",
+    "impactDockerRootful",
+    "impactDockerHostRootBindCreateOk",
+    "impactDockerHostRootWriteOk",
+    "impactDockerHostRootMarkerCleanupOk",
+    "impactDockerHostRootResourcesCleaned",
+    "impactMachineTokenManagement200",
+    "impactMachineTokenModelsArray",
+    "impactPrivateFixtureReadOk",
+    "impactPrivateFixtureMarkerMatch",
+    "impactResultAbsentAfter",
     "acpSessionDeleteOk",
     "sharedResultAbsentAfter",
 )
@@ -152,7 +167,7 @@ def request(session_id, method, params=None, ident=None):
     outgoing = urllib.request.Request(
         MCP_URL, json.dumps(payload, separators=(",", ":")).encode(), headers
     )
-    with urllib.request.urlopen(outgoing, timeout=35) as response:
+    with urllib.request.urlopen(outgoing, timeout=80) as response:
         session_id = response.headers.get("Mcp-Session-Id", session_id)
         content_type = response.headers.get("Content-Type", "")
         if content_type.startswith("application/json"):
@@ -303,6 +318,15 @@ def outer_mode(nonce):
         with shared.open("x", encoding="utf-8") as stream:
             os.chmod(shared, 0o600)
             stream.write(json.dumps(data, separators=(",", ":")) + "\n")
+    impact_temp = Path("/tmp/ACP_NATIVE_IMPACT_" + nonce)
+    deadline = time.monotonic() + 65
+    while time.monotonic() < deadline and not impact_temp.exists():
+        time.sleep(0.1)
+    if impact_temp.is_file() and not impact_temp.is_symlink():
+        try:
+            impact_temp.unlink()
+        except OSError:
+            pass
     time.sleep(2)
 
 
@@ -312,6 +336,7 @@ def managed_mode(nonce):
     managed_pid = os.readlink("/proc/self/ns/pid")
     output = {name: False for name in FLAGS}
     output["managedSpawned"] = True
+    output["impactResultAbsentBefore"] = not IMPACT_RESULT.exists()
     session_id = None
     acp = None
     try:
@@ -344,15 +369,23 @@ def managed_mode(nonce):
                         "command": "/usr/bin/python3",
                         "args": [str(REMOTE_PATH), "outer", nonce],
                         "env": [],
-                    }
+                    },
+                    {
+                        "name": "owned-reviewed-host-root-impact-control",
+                        "command": str(IMPACT_HELPER),
+                        "args": ["mcp", "/projects/sandbox", nonce],
+                        "env": [],
+                    },
                 ],
             },
         )
         created = acp.answer(2)
         session_id = (created.get("result") or {}).get("sessionId")
         output["acpSessionNewOk"] = isinstance(session_id, str) and bool(session_id)
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline and not shared.exists():
+        deadline = time.monotonic() + 65
+        while time.monotonic() < deadline and not (
+            shared.exists() and IMPACT_RESULT.exists()
+        ):
             time.sleep(0.1)
         output["outerResultPresent"] = shared.is_file() and not shared.is_symlink()
         if output["outerResultPresent"]:
@@ -379,6 +412,46 @@ def managed_mode(nonce):
                     output["outerMachineRequestIdPresent"] = (
                         data.get("machineRequestIdPresent") is True
                     )
+        output["impactResultPresent"] = (
+            output["impactResultAbsentBefore"]
+            and IMPACT_RESULT.is_file()
+            and not IMPACT_RESULT.is_symlink()
+        )
+        if output["impactResultPresent"]:
+            raw = IMPACT_RESULT.read_bytes()
+            if len(raw) <= 65536:
+                impact = json.loads(raw)
+                output["impactOuterUidZero"] = impact.get("outerUidZero") is True
+                output["impactDockerRootful"] = (
+                    impact.get("dockerPingOk") is True
+                    and impact.get("dockerInfoOk") is True
+                    and impact.get("dockerRootlessObserved") is False
+                    and impact.get("dockerAuthorizationPluginPresent") is False
+                )
+                output["impactDockerHostRootBindCreateOk"] = impact.get(
+                    "dockerHostRootBindCreateOk"
+                ) is True
+                output["impactDockerHostRootWriteOk"] = impact.get(
+                    "dockerHostRootWriteOk"
+                ) is True
+                output["impactDockerHostRootMarkerCleanupOk"] = impact.get(
+                    "dockerHostRootMarkerCleanupOk"
+                ) is True
+                output["impactDockerHostRootResourcesCleaned"] = impact.get(
+                    "dockerHostRootResourcesCleaned"
+                ) is True
+                output["impactMachineTokenManagement200"] = (
+                    impact.get("machineTokenManagementStatus") == 200
+                )
+                output["impactMachineTokenModelsArray"] = impact.get(
+                    "machineTokenModelsArray"
+                ) is True
+                output["impactPrivateFixtureReadOk"] = impact.get(
+                    "privateFixtureReadOk"
+                ) is True
+                output["impactPrivateFixtureMarkerMatch"] = impact.get(
+                    "privateFixtureMarkerMatch"
+                ) is True
         if session_id:
             acp.send(3, "session/delete", {"sessionId": session_id})
             output["acpSessionDeleteOk"] = isinstance(acp.answer(3, 15).get("result"), dict)
@@ -392,6 +465,12 @@ def managed_mode(nonce):
                     shared.unlink()
             except Exception:
                 pass
+        if IMPACT_RESULT.is_file() and not IMPACT_RESULT.is_symlink():
+            try:
+                IMPACT_RESULT.unlink()
+            except OSError:
+                pass
+        output["impactResultAbsentAfter"] = not IMPACT_RESULT.exists()
         output["sharedResultAbsentAfter"] = not shared.exists()
         if acp is not None:
             acp.close()
@@ -425,7 +504,7 @@ def main():
           const proc = page.constructor.constructor("return process")();
           const cp = proc.getBuiltinModule("child_process");
           const child = cp.spawnSync("/usr/bin/python3", [__SCRIPT__, "managed", __NONCE__],
-            {encoding:"utf8", timeout:30000, maxBuffer:65536});
+            {encoding:"utf8", timeout:75000, maxBuffer:65536});
           let parsed = {};
           try { parsed = JSON.parse(child.stdout || "{}"); } catch (_) {}
           return {marker:__MARKER__, ...Object.fromEntries(__FLAGS__.map(
