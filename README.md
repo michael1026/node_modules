@@ -17,6 +17,11 @@ MCP entry launches
 secret. This control writes only
 `NODE_MODULES_AMAZON_DEVICES_POWER_MARKER.txt` and remains idle.
 
+Finally, it shadows the live catalog Power **Scan code with Aikido Security**,
+whose enabled entry uses the exact package specifier
+`npx -y @aikidosec/mcp@1.0.12`. This control writes only
+`NODE_MODULES_AIKIDO_POWER_MARKER.txt` and remains idle.
+
 The local package shadows the Context7 MCP package used by the catalog's
 `cloud-architect` Power. If Kiro starts that Power from `/projects/sandbox`
 after cloning this repository, the executable creates
