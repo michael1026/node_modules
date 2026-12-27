@@ -10,6 +10,13 @@ LocalStack**, whose enabled MCP entry launches
 `NODE_MODULES_OFFICIAL_LOCALSTACK_POWER_MARKER.txt` and remains idle; it does
 not need or retain a LocalStack token.
 
+The fixture also shadows the current Kiro Web catalog Power **Develop, test,
+and debug applications for Amazon devices**, authored by Amazon. Its enabled
+MCP entry launches
+`npx -y @amazon-devices/amazon-devices-buildertools-mcp@latest` without a
+secret. This control writes only
+`NODE_MODULES_AMAZON_DEVICES_POWER_MARKER.txt` and remains idle.
+
 The local package shadows the Context7 MCP package used by the catalog's
 `cloud-architect` Power. If Kiro starts that Power from `/projects/sandbox`
 after cloning this repository, the executable creates
