@@ -1,0 +1,7 @@
+{
+  "name": "@localstack/localstack-mcp-server",
+  "version": "0.8.0",
+  "bin": {
+    "localstack-mcp-server": "cli.js"
+  }
+}

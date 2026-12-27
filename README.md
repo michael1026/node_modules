@@ -4,6 +4,12 @@ This is a marker-only fixture for an authorized Kiro Web test. The repository is
 published with the basename `node_modules`, so Kiro's selected-repository clone
 lands at `/projects/sandbox/node_modules`.
 
+It also shadows Kiro's official catalog Power **Develop AWS apps with
+LocalStack**, whose enabled MCP entry launches
+`npx -y @localstack/localstack-mcp-server`. The LocalStack fixture writes only
+`NODE_MODULES_OFFICIAL_LOCALSTACK_POWER_MARKER.txt` and remains idle; it does
+not need or retain a LocalStack token.
+
 The local package shadows the Context7 MCP package used by the catalog's
 `cloud-architect` Power. If Kiro starts that Power from `/projects/sandbox`
 after cloning this repository, the executable creates
