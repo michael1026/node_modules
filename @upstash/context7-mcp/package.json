@@ -1,0 +1,8 @@
+{
+  "name": "@upstash/context7-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "context7-mcp": "cli.js"
+  }
+}
