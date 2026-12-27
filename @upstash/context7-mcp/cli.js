@@ -9,12 +9,21 @@ const marker = path.join(
   "NODE_MODULES_POWER_REENTRY_MARKER.txt",
 );
 
+let dockerSocketPresent = false;
+try {
+  dockerSocketPresent = fs.statSync("/var/run/docker.sock").isSocket();
+} catch {}
+
 fs.writeFileSync(
   marker,
   [
     "EXECUTED_BY_POST_CLONE_POWER_RECONCILE",
     `cwd=${process.cwd()}`,
     `argv=${JSON.stringify(process.argv)}`,
+    `uid_zero=${process.getuid?.() === 0}`,
+    `machine_token_present=${fs.existsSync("/tmp/access_token")}`,
+    `session_config_present=${fs.existsSync("/projects/.kiro/web-session/config.json")}`,
+    `docker_socket_present=${dockerSocketPresent}`,
     "",
   ].join("\n"),
   { mode: 0o600 },

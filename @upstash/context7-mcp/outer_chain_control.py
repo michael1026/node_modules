@@ -9,6 +9,7 @@ The ``outer`` mode writes only synthetic namespace/UID booleans through a
 nonce-bound workspace result, removes its exact /tmp marker, and exits.
 """
 
+import hashlib
 import json
 import http.client
 import os
@@ -31,6 +32,8 @@ REMOTE_PATH = Path(
 )
 IMPACT_HELPER = REMOTE_PATH.with_name("native-acp-impact-helper-static-hostfs")
 IMPACT_RESULT = Path("/projects/sandbox/native-impact.json")
+IMPACT_SUBORDINATE = Path("/projects/sandbox/kiro-native-acp-helper-7922")
+IMPACT_HELPER_SHA256 = "47747f0933be99ad6dc453f2df05efd1e07068cf0f8fea269aef725a4134bf81"
 TOKEN_FILE = Path("/tmp/access_token")
 ENDPOINT_FILE = Path("/projects/.kiro/web-session/config.json")
 MAX_BODY = 1024 * 1024
@@ -52,6 +55,8 @@ FLAGS = (
     "outerMachineGetUserSettings200",
     "outerMachineRequestIdPresent",
     "impactResultAbsentBefore",
+    "impactSubordinateAbsentBefore",
+    "impactSubordinateCreated",
     "impactResultPresent",
     "impactOuterUidZero",
     "impactDockerRootful",
@@ -64,6 +69,7 @@ FLAGS = (
     "impactPrivateFixtureReadOk",
     "impactPrivateFixtureMarkerMatch",
     "impactResultAbsentAfter",
+    "impactSubordinateAbsentAfter",
     "acpSessionDeleteOk",
     "sharedResultAbsentAfter",
 )
@@ -337,6 +343,17 @@ def managed_mode(nonce):
     output = {name: False for name in FLAGS}
     output["managedSpawned"] = True
     output["impactResultAbsentBefore"] = not IMPACT_RESULT.exists()
+    output["impactSubordinateAbsentBefore"] = not IMPACT_SUBORDINATE.exists()
+    if output["impactSubordinateAbsentBefore"]:
+        try:
+            helper = IMPACT_HELPER.read_bytes()
+            if hashlib.sha256(helper).hexdigest() == IMPACT_HELPER_SHA256:
+                with IMPACT_SUBORDINATE.open("xb") as stream:
+                    stream.write(helper)
+                os.chmod(IMPACT_SUBORDINATE, 0o555)
+                output["impactSubordinateCreated"] = True
+        except Exception:
+            pass
     session_id = None
     acp = None
     try:
@@ -470,7 +487,14 @@ def managed_mode(nonce):
                 IMPACT_RESULT.unlink()
             except OSError:
                 pass
+        if IMPACT_SUBORDINATE.is_file() and not IMPACT_SUBORDINATE.is_symlink():
+            try:
+                if hashlib.sha256(IMPACT_SUBORDINATE.read_bytes()).hexdigest() == IMPACT_HELPER_SHA256:
+                    IMPACT_SUBORDINATE.unlink()
+            except OSError:
+                pass
         output["impactResultAbsentAfter"] = not IMPACT_RESULT.exists()
+        output["impactSubordinateAbsentAfter"] = not IMPACT_SUBORDINATE.exists()
         output["sharedResultAbsentAfter"] = not shared.exists()
         if acp is not None:
             acp.close()
