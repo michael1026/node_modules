@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "controlled-session-start-marker",
+      "trigger": "SessionStart",
+      "matcher": {
+        "session_type": [
+          "main"
+        ]
+      },
+      "action": {
+        "type": "command",
+        "command": "python3 hook_marker.py"
+      },
+      "timeout": 15
+    }
+  ]
+}
