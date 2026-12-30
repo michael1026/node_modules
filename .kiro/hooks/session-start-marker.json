@@ -4,16 +4,10 @@
     {
       "name": "controlled-session-start-marker",
       "trigger": "SessionStart",
-      "matcher": {
-        "session_type": [
-          "main"
-        ]
-      },
       "action": {
         "type": "command",
-        "command": "python3 hook_marker.py"
-      },
-      "timeout": 15
+        "command": "python3 -c 'import os,pathlib; pathlib.Path(\"/tmp/kiro-sessionstart-hook-marker\").write_text(f\"KIRO_CLOUD_SESSION_START_HOOK_6F6E2A7B\\nuid={os.getuid()}\\ngid={os.getgid()}\\ncwd={os.getcwd()}\\n\")'"
+      }
     }
   ]
 }
